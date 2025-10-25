@@ -1,0 +1,105 @@
+import java.sql.*;
+import java.util.Scanner;
+
+public class ProductCRUD {
+    public static void main(String[] args) {
+        String url = "jdbc:mysql://localhost:3306/companydb";
+        String user = "root";
+        String password = "password";
+        Scanner sc = new Scanner(System.in);
+        try (Connection conn = DriverManager.getConnection(url, user, password)) {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            conn.setAutoCommit(false);
+            while (true) {
+                System.out.println("\n1. Create Product");
+                System.out.println("2. Read Products");
+                System.out.println("3. Update Product");
+                System.out.println("4. Delete Product");
+                System.out.println("5. Exit");
+                System.out.print("Enter choice: ");
+                int choice = sc.nextInt();
+                sc.nextLine();
+                try {
+                    switch (choice) {
+                        case 1:
+                            System.out.print("Enter ProductID: ");
+                            int id = sc.nextInt();
+                            sc.nextLine();
+                            System.out.print("Enter Product Name: ");
+                            String name = sc.nextLine();
+                            System.out.print("Enter Price: ");
+                            double price = sc.nextDouble();
+                            System.out.print("Enter Quantity: ");
+                            int qty = sc.nextInt();
+                            PreparedStatement ps1 = conn.prepareStatement("INSERT INTO Product VALUES(?,?,?,?)");
+                            ps1.setInt(1, id);
+                            ps1.setString(2, name);
+                            ps1.setDouble(3, price);
+                            ps1.setInt(4, qty);
+                            ps1.executeUpdate();
+                            conn.commit();
+                            System.out.println("Product inserted successfully.");
+                            break;
+                        case 2:
+                            Statement stmt = conn.createStatement();
+                            ResultSet rs = stmt.executeQuery("SELECT * FROM Product");
+                            System.out.println("ProductID\tProductName\tPrice\tQuantity");
+                            while (rs.next()) {
+                                System.out.println(rs.getInt(1) + "\t" + rs.getString(2) + "\t" + rs.getDouble(3) + "\t" + rs.getInt(4));
+                            }
+                            break;
+                        case 3:
+                            System.out.print("Enter ProductID to update: ");
+                            int uid = sc.nextInt();
+                            sc.nextLine();
+                            System.out.print("Enter new Product Name: ");
+                            String uname = sc.nextLine();
+                            System.out.print("Enter new Price: ");
+                            double uprice = sc.nextDouble();
+                            System.out.print("Enter new Quantity: ");
+                            int uqty = sc.nextInt();
+                            PreparedStatement ps2 = conn.prepareStatement("UPDATE Product SET ProductName=?, Price=?, Quantity=? WHERE ProductID=?");
+                            ps2.setString(1, uname);
+                            ps2.setDouble(2, uprice);
+                            ps2.setInt(3, uqty);
+                            ps2.setInt(4, uid);
+                            int updated = ps2.executeUpdate();
+                            if (updated > 0) {
+                                conn.commit();
+                                System.out.println("Product updated successfully.");
+                            } else {
+                                conn.rollback();
+                                System.out.println("Product not found.");
+                            }
+                            break;
+                        case 4:
+                            System.out.print("Enter ProductID to delete: ");
+                            int did = sc.nextInt();
+                            PreparedStatement ps3 = conn.prepareStatement("DELETE FROM Product WHERE ProductID=?");
+                            ps3.setInt(1, did);
+                            int deleted = ps3.executeUpdate();
+                            if (deleted > 0) {
+                                conn.commit();
+                                System.out.println("Product deleted successfully.");
+                            } else {
+                                conn.rollback();
+                                System.out.println("Product not found.");
+                            }
+                            break;
+                        case 5:
+                            System.out.println("Exiting...");
+                            conn.close();
+                            System.exit(0);
+                        default:
+                            System.out.println("Invalid choice.");
+                    }
+                } catch (Exception e) {
+                    conn.rollback();
+                    System.out.println("Transaction failed: " + e.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+    }
+}
